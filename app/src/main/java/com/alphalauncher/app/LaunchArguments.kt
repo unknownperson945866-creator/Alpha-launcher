@@ -1,0 +1,52 @@
+package com.alphalauncher.app
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+
+/** Diagnostic argument preview. No authentication or game execution. */
+class LaunchArguments(private val context: Context) {
+    data class Preview(val jvm: List<String>, val game: List<String>, val issues: List<String>) {
+        fun report(): String = buildString {
+            append("Minecraft 1.16.5 — argument preview\n\nJVM arguments:\n")
+            jvm.forEach { append(it).append("\n") }
+            append("\nGame arguments:\n")
+            game.forEach { append(it).append("\n") }
+            append("\nRemaining blockers:\n")
+            issues.forEach { append("• ").append(it).append("\n") }
+            append("\nPreview only; no game is started.")
+        }
+    }
+    fun preview(): Preview {
+        val plan = LaunchPlan(context).prepare("1.16.5")
+        val root = File(context.filesDir, "versions/1.16.5")
+        val json = JSONObject(File(root, "version.json").readText())
+        val assets = json.getJSONObject("assetIndex").getString("id")
+        require(assets.matches(Regex("[A-Za-z0-9_.-]+")) && assets != "." && assets != "..")
+        val vars = mapOf(
+            "auth_player_name" to "Player", "version_name" to plan.version,
+            "game_directory" to File(context.filesDir, "game").path,
+            "assets_root" to File(context.filesDir, "game/assets").path,
+            "assets_index_name" to assets, "auth_uuid" to "UNAUTHENTICATED",
+            "auth_access_token" to "UNAUTHENTICATED", "user_type" to "legacy",
+            "version_type" to json.optString("type", "release"), "user_properties" to "{}",
+            "game_assets" to File(context.filesDir, "game/assets").path,
+            "auth_session" to "UNAUTHENTICATED"
+        )
+        val issues = plan.blockers.toMutableList()
+        val args = mutableListOf<String>()
+        val raw = json.optString("minecraftArguments", "")
+        if (raw.isNotBlank()) {
+            val pattern = Regex("\\$\\{([A-Za-z0-9_]+)\\}")
+            raw.trim().split(Regex("\\s+")).forEach { token ->
+                args.add(pattern.replace(token) { match ->
+                    val key = match.groupValues[1]
+                    vars[key] ?: run { issues.add("Unresolved argument: $key"); match.value }
+                })
+            }
+        } else issues.add("Legacy game arguments missing")
+        issues.add("Authentication and Android-compatible graphics/natives are not integrated")
+        return Preview(listOf("-cp", plan.classpath.joinToString(File.pathSeparator), plan.mainClass), args, issues.distinct())
+    }
+}
