@@ -11,6 +11,26 @@ import java.security.MessageDigest
  * Native classifiers, rules beyond OS/architecture and launching are not implemented here.
  */
 class GameFiles(private val context: Context) {
+    companion object {
+        fun allowedOnAndroid(lib: JSONObject): Boolean {
+        val rules = lib.optJSONArray("rules") ?: return true
+        var allowed = false
+        for (i in 0 until rules.length()) {
+            val rule = rules.getJSONObject(i)
+            val os = rule.optJSONObject("os")
+            val name = os?.optString("name", "") ?: ""
+            // Android uses Linux natives, but native extraction is a separate stage.
+            val arch = os?.optString("arch", "") ?: ""
+            val version = os?.optString("version", "") ?: ""
+            val features = rule.optJSONObject("features")
+            if ((name.isEmpty() || name == "linux") &&
+                (arch.isEmpty() || arch == "arm64" || arch == "aarch64") &&
+                version.isEmpty() && (features == null || features.length() == 0))
+                allowed = rule.optString("action") == "allow"
+        }
+        return allowed
+    }
+    }
     private val root = File(context.filesDir, "game")
     private fun safe(base: File, path: String): File {
         val f = File(base, path)
@@ -41,24 +61,6 @@ class GameFiles(private val context: Context) {
         }
         return d.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
     }
-    private fun allowed(lib: JSONObject): Boolean {
-        val rules = lib.optJSONArray("rules") ?: return true
-        var allowed = false
-        for (i in 0 until rules.length()) {
-            val rule = rules.getJSONObject(i)
-            val os = rule.optJSONObject("os")
-            val name = os?.optString("name", "") ?: ""
-            // Android uses Linux natives, but native extraction is a separate stage.
-            val arch = os?.optString("arch", "") ?: ""
-            val version = os?.optString("version", "") ?: ""
-            val features = rule.optJSONObject("features")
-            if ((name.isEmpty() || name == "linux") &&
-                (arch.isEmpty() || arch == "arm64" || arch == "aarch64") &&
-                version.isEmpty() && (features == null || features.length() == 0))
-                allowed = rule.optString("action") == "allow"
-        }
-        return allowed
-    }
     fun install(version: String, progress: (String) -> Unit) {
         require(Regex("""1\.\d+(?:\.\d+)?""").matches(version))
         val metadata = File(context.filesDir, "versions/$version/version.json")
@@ -66,7 +68,7 @@ class GameFiles(private val context: Context) {
         val libs = m.getJSONArray("libraries")
         for (i in 0 until libs.length()) {
             val lib = libs.getJSONObject(i)
-            if (!allowed(lib)) continue
+            if (!allowedOnAndroid(lib)) continue
             val a = lib.optJSONObject("downloads")?.optJSONObject("artifact") ?: continue
             val path = a.optString("path")
             val url = a.optString("url")
