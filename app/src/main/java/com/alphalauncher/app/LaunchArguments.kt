@@ -37,7 +37,9 @@ class LaunchArguments(private val context: Context) {
             "auth_access_token" to "UNAUTHENTICATED", "user_type" to "legacy",
             "version_type" to json.optString("type", "release"), "user_properties" to "{}",
             "game_assets" to File(context.filesDir, "game/assets").path,
-            "auth_session" to "UNAUTHENTICATED"
+            "auth_session" to "UNAUTHENTICATED",
+            "launcher_name" to "AlphaLauncher", "launcher_version" to "0.3",
+            "resolution_width" to "854", "resolution_height" to "480"
         )
         val issues = plan.blockers.toMutableList()
         val args = mutableListOf<String>()
@@ -51,7 +53,12 @@ class LaunchArguments(private val context: Context) {
                 })
             }
         } else issues.add("Legacy game arguments missing")
-        issues.add("Authentication and Android-compatible graphics/natives are not integrated")
-        return Preview(listOf("-cp", plan.classpath.joinToString(File.pathSeparator), plan.mainClass), args, issues.distinct())
+        issues.add("Offline profile only; online-mode servers are unsupported")
+        issues.add("Android-compatible graphics/natives and JVM game execution are not integrated")
+        val nativeDir = File(context.filesDir, "game/natives/${plan.version}")
+        if (!nativeDir.isDirectory) issues.add("Native library directory not prepared: ${nativeDir.path}")
+        val jvm = listOf("-Djava.library.path=${nativeDir.path}", "-cp",
+            plan.classpath.joinToString(File.pathSeparator), plan.mainClass)
+        return Preview(jvm, args, issues.distinct())
     }
 }
