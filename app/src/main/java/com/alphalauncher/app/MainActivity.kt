@@ -94,7 +94,10 @@ class MainActivity : Activity() {
     content.addView(label("CPU cores: ${Runtime.getRuntime().availableProcessors()}",16f))
     content.addView(label("ABI: ${Build.SUPPORTED_ABIS.joinToString()}",16f))
     content.addView(label("Available RAM: ${mem.availMem / 1048576} MB",16f))
-    content.addView(label("AlphaBoost tuning is planned.",15f,accent))
+    content.addView(button("Java runtime requirements") {
+     android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeRequirements(this).report()).setPositiveButton("Close", null).show()
+    })
+    content.addView(label("Runtime execution and AlphaBoost tuning are planned.",15f,accent))
    }
    "Recovery" -> {
     content.addView(label("Alpha Doctor",22f))
