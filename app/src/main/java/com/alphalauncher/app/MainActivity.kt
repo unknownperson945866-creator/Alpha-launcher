@@ -22,6 +22,21 @@ class MainActivity : Activity() {
   background=GradientDrawable().apply { setColor(panel); cornerRadius=dp(12).toFloat() }
   setOnClickListener { action() }
  }
+ @Deprecated("Legacy activity result")
+ override fun onActivityResult(requestCode:Int, resultCode:Int, data:android.content.Intent?) {
+  super.onActivityResult(requestCode,resultCode,data)
+  if(requestCode != 404 || resultCode != RESULT_OK) return
+  val uri=data?.data ?: return
+  val progress=android.app.ProgressDialog(this).apply { setMessage("Importing runtime bundle…"); setCancelable(false); show() }
+  Thread {
+   try {
+    val name=RuntimeManager(this).importBundle(uri)
+    runOnUiThread { progress.dismiss(); Toast.makeText(this,"Imported $name (execution not enabled)",Toast.LENGTH_LONG).show(); showPage("Performance") }
+   } catch(e:Exception) {
+    runOnUiThread { progress.dismiss(); Toast.makeText(this,"Import failed: ${e.message}",Toast.LENGTH_LONG).show() }
+   }
+  }.start()
+ }
  override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); showPage("Home") }
  private fun chooseVersion() {
   val installer = VersionInstaller(this)
@@ -97,6 +112,13 @@ class MainActivity : Activity() {
     content.addView(button("Java runtime requirements") {
      android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeManager(this).report()).setPositiveButton("Close", null).show()
     })
+    content.addView(button("Import Android runtime ZIP") {
+     val intent=android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+      addCategory(android.content.Intent.CATEGORY_OPENABLE); type="application/zip"
+     }
+     startActivityForResult(intent,404)
+    })
+    content.addView(label("Imported runtimes: ${RuntimeManager(this).installed().joinToString().ifEmpty { "none" }}",15f))
     content.addView(label("Runtime execution and AlphaBoost tuning are planned.",15f,accent))
    }
    "Recovery" -> {
