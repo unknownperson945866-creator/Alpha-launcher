@@ -45,7 +45,10 @@ class MainActivity : Activity() {
   Thread {
    try {
     VersionInstaller(this).install(version)
-    runOnUiThread { progress.dismiss(); Toast.makeText(this, "Client downloaded and verified", Toast.LENGTH_LONG).show() }
+    GameFiles(this).install(version.id) { message ->
+     runOnUiThread { if (!isFinishing) progress.setMessage(message) }
+    }
+    runOnUiThread { progress.dismiss(); Toast.makeText(this, "Libraries and assets downloaded", Toast.LENGTH_LONG).show() }
    } catch (e: Exception) {
     runOnUiThread { progress.dismiss(); Toast.makeText(this, "Download failed: ${e.message}", Toast.LENGTH_LONG).show() }
    }
