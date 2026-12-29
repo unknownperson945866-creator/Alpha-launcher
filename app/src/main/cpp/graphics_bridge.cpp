@@ -43,7 +43,12 @@ Java_com_alphalauncher_app_GraphicsBridge_testSurface(JNIEnv* env, jobject, jobj
         }
         const GLubyte* renderer = glGetString(GL_RENDERER);
         glClearColor(0.20f, 0.04f, 0.40f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
+        glClearDepthf(1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        GLenum drawError = glGetError();
+        if (drawError != GL_NO_ERROR) {
+            report = "GL clear failed: " + std::to_string(drawError); break;
+        }
         if (!eglSwapBuffers(display, target)) { report = eglFailure("Buffer swap failed"); break; }
         report = "Native EGL frame rendered. GPU: ";
         report += renderer ? reinterpret_cast<const char*>(renderer) : "unknown";
