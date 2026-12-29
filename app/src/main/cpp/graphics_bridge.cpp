@@ -63,20 +63,20 @@ Java_com_alphalauncher_app_GraphicsBridge_testSurface(JNIEnv* env, jobject, jobj
         report += "\nMax texture size: " + std::to_string(maxTexture);
         GLint maxUnits = 0;
         glGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxUnits);
-        report += "\\nFragment texture units: " + std::to_string(maxUnits);
+        report += "\nFragment texture units: " + std::to_string(maxUnits);
         const GLubyte* extensions = glGetString(GL_EXTENSIONS);
         const std::string ext = extensions ? reinterpret_cast<const char*>(extensions) : "";
         auto hasExtension = [&ext](const char* name) {
             const std::string padded = " " + ext + " ";
             return padded.find(std::string(" ") + name + " ") != std::string::npos;
         };
-        report += "\\nOES vertex array objects: ";
+        report += "\nOES vertex array objects: ";
         report += hasExtension("GL_OES_vertex_array_object") ? "yes" : "no";
-        report += "\\nOES 32-bit element indices: ";
+        report += "\nOES 32-bit element indices: ";
         report += hasExtension("GL_OES_element_index_uint") ? "yes" : "no";
-        report += "\\nEXT anisotropic filtering: ";
+        report += "\nEXT anisotropic filtering: ";
         report += hasExtension("GL_EXT_texture_filter_anisotropic") ? "yes" : "no";
-        report += "\\nEGL surface diagnostic only; Minecraft OpenGL compatibility is not established.";
+        report += "\nEGL surface diagnostic only; Minecraft OpenGL compatibility is not established.";
     } while (false);
     if (initialized) {
         eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
