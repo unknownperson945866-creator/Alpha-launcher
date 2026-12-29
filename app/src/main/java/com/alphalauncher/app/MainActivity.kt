@@ -95,7 +95,7 @@ class MainActivity : Activity() {
     content.addView(label("ABI: ${Build.SUPPORTED_ABIS.joinToString()}",16f))
     content.addView(label("Available RAM: ${mem.availMem / 1048576} MB",16f))
     content.addView(button("Java runtime requirements") {
-     android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeRequirements(this).report()).setPositiveButton("Close", null).show()
+     android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeManager(this).report()).setPositiveButton("Close", null).show()
     })
     content.addView(label("Runtime execution and AlphaBoost tuning are planned.",15f,accent))
    }
