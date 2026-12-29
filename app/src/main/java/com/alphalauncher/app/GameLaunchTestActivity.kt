@@ -30,11 +30,17 @@ class GameLaunchTestActivity : Activity() {
         Thread {
             val result = try {
                 val plan = LaunchPlan(this).prepare("1.16.5")
+                val preflight = plan.report()
+                prefs.edit().putString("last_status", preflight).commit()
+                runOnUiThread { if (!isFinishing) output.text = preflight + "\n\nChecking experimental launch prerequisites…" }
                 require(plan.javaMajor == 8) { "This test requires Java 8" }
                 val runtime = File(filesDir, "runtimes/java-8-arm64-v8a")
                 require(File(runtime, "lib/libjvm.so").isFile) { "Import an Android ARM64 Java 8 runtime first" }
                 require(File(filesDir, "versions/1.16.5/files-ready").isFile) { "Download Minecraft 1.16.5 and its assets first" }
                 require(plan.classpath.isNotEmpty()) { "Game classpath is empty" }
+                require(plan.blockers.none { it.startsWith("Missing ") || it.startsWith("Invalid ") || it.startsWith("Unreadable ") || it.startsWith("Main class not found") }) {
+                    "Preparation incomplete:\n" + plan.blockers.joinToString("\n")
+                }
                 val preview = LaunchArguments(this).preview()
                 val nativeDir = File(filesDir, "game/natives/1.16.5")
                 require(nativeDir.isDirectory && nativeDir.listFiles()?.any { it.isFile && it.name.endsWith(".so") } == true) {
