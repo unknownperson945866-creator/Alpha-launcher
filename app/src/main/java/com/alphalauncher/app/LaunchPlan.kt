@@ -53,6 +53,20 @@ class LaunchPlan(private val context: Context) {
         if (runtime == null) blockers.add("Runtime requirements unavailable")
         else blockers.addAll(runtime.issues)
         if (nativeCandidates.isNotEmpty()) blockers.add("Native extraction and Android ABI compatibility required for ${nativeCandidates.size} libraries: " + nativeCandidates.joinToString())
+        val nativeDir = File(context.filesDir, "game/natives/$version")
+        if (!nativeDir.isDirectory) {
+            blockers.add("Native library directory not prepared")
+        } else {
+            val nativeFiles = nativeDir.listFiles()?.filter { it.isFile && it.name.endsWith(".so") } ?: emptyList()
+            if (nativeFiles.isEmpty()) blockers.add("No native shared libraries prepared")
+            else blockers.add("Native libraries present (" + nativeFiles.size + "); Android ABI and graphics compatibility still require verification")
+        }
+        val indexId = json.optJSONObject("assetIndex")?.optString("id", "") ?: ""
+        if (indexId.isBlank() || !indexId.matches(Regex("[A-Za-z0-9_.-]+")) || indexId == "." || indexId == "..") {
+            blockers.add("Invalid or missing asset index ID")
+        } else if (!File(context.filesDir, "game/assets/indexes/$indexId.json").isFile) {
+            blockers.add("Missing asset index")
+        }
         blockers.add("Android graphics compatibility layer and JVM game execution are not integrated")
         return Plan(version, javaMajor, entries.distinct(), main, blockers)
     }
