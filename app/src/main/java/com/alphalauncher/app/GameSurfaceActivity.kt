@@ -22,11 +22,12 @@ class GameSurfaceActivity : Activity(), SurfaceHolder.Callback {
  private var resumed = false
  private var ready = false
  private var dimensions = "unknown"
+ private var surfaceReport = "No surface test yet"
  private fun refresh() {
   status.text = "Minecraft 1.16.5 surface preview\nSurface: " +
    (if (ready) "available" else "unavailable") + "\nSize: " + dimensions +
    "\nActivity: " + (if (resumed) "resumed" else "paused") +
-   "\nDiagnostic only — game not running"
+   "\n" + surfaceReport + "\nDiagnostic only — game not running"
  }
  override fun onCreate(savedInstanceState: Bundle?) {
   super.onCreate(savedInstanceState)
@@ -45,15 +46,15 @@ class GameSurfaceActivity : Activity(), SurfaceHolder.Callback {
   setContentView(root)
   refresh()
  }
- override fun surfaceCreated(holder: SurfaceHolder) { ready = holder.surface.isValid; refresh() }
+ override fun surfaceCreated(holder: SurfaceHolder) { ready = holder.surface.isValid; surfaceReport = "Surface created; waiting for size"; refresh() }
  override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
   ready = holder.surface.isValid; dimensions = "${width}x${height}"; refresh()
   if (ready) {
-   val result = try { GraphicsBridge().testSurface(holder.surface) } catch (e: Exception) { "Native test failed: ${e.message}" }
-   status.append("\n" + result)
+   surfaceReport = try { GraphicsBridge().testSurface(holder.surface) } catch (e: LinkageError) { "Native library unavailable: ${e.message}" } catch (e: Exception) { "Native test failed: ${e.message}" }
+   refresh()
   }
  }
- override fun surfaceDestroyed(holder: SurfaceHolder) { ready = false; dimensions = "unknown"; refresh() }
+ override fun surfaceDestroyed(holder: SurfaceHolder) { ready = false; dimensions = "unknown"; surfaceReport = "Surface destroyed"; refresh() }
  override fun onResume() { super.onResume(); resumed = true; refresh() }
  override fun onPause() { resumed = false; refresh(); super.onPause() }
  override fun onDestroy() { surface.holder.removeCallback(this); super.onDestroy() }
