@@ -112,6 +112,10 @@ class MainActivity : Activity() {
     content.addView(button("Java runtime requirements") {
      android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeManager(this).report()).setPositiveButton("Close", null).show()
     })
+    content.addView(button("Check runtime compatibility") {
+     android.app.AlertDialog.Builder(this).setTitle("Runtime preflight")
+      .setMessage(RuntimeCompatibility(this).report()).setPositiveButton("Close", null).show()
+    })
     content.addView(button("Import Android runtime ZIP") {
      val intent=android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
       addCategory(android.content.Intent.CATEGORY_OPENABLE); type="application/zip"
