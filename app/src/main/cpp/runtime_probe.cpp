@@ -54,7 +54,7 @@ Java_com_alphalauncher_app_NativeRuntimeProbe_startJvm(JNIEnv* env, jobject, jst
     JavaVMOption option{};
     option.optionString = const_cast<char*>(home.c_str());
     JavaVMInitArgs args{};
-    args.version = JNI_VERSION_1_8;
+    args.version = JNI_VERSION_1_6;
     args.nOptions = 1;
     args.options = &option;
     args.ignoreUnrecognized = JNI_FALSE;
