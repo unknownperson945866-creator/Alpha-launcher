@@ -42,6 +42,8 @@ class LaunchArguments(private val context: Context) {
             "resolution_width" to "854", "resolution_height" to "480"
         )
         val issues = plan.blockers.toMutableList()
+        if (plan.classpath.isEmpty()) issues.add("Empty game classpath")
+        if (!plan.mainClass.matches(Regex("[A-Za-z_$][A-Za-z0-9_$.]*"))) issues.add("Invalid game main class")
         val args = mutableListOf<String>()
         val raw = json.optString("minecraftArguments", "")
         if (raw.isNotBlank()) {
@@ -57,8 +59,9 @@ class LaunchArguments(private val context: Context) {
         issues.add("Android-compatible graphics/natives and JVM game execution are not integrated")
         val nativeDir = File(context.filesDir, "game/natives/${plan.version}")
         if (!nativeDir.isDirectory) issues.add("Native library directory not prepared: ${nativeDir.path}")
-        val jvm = listOf("-Djava.library.path=${nativeDir.path}", "-cp",
-            plan.classpath.joinToString(File.pathSeparator), plan.mainClass)
+        val jvm = listOf("-Djava.library.path=${nativeDir.path}", "-Djava.home=" +
+            File(context.filesDir, "runtimes/java-${plan.javaMajor}-arm64-v8a").path,
+            "-cp", plan.classpath.joinToString(File.pathSeparator), plan.mainClass)
         return Preview(jvm, args, issues.distinct())
     }
 }
