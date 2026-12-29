@@ -136,6 +136,19 @@ class MainActivity : Activity() {
        }.setNegativeButton("Cancel",null).show()
      }
     })
+    content.addView(button("Test JVM startup (experimental)") {
+     val runtimes=RuntimeManager(this).installed().filter { it.endsWith("-arm64-v8a") }
+     if (runtimes.isEmpty()) Toast.makeText(this,"Import an ARM64 runtime first",Toast.LENGTH_LONG).show()
+     else android.app.AlertDialog.Builder(this).setTitle("Select runtime for JVM test")
+      .setMessage("Experimental: the diagnostic process may crash if the runtime is incompatible.")
+      .setPositiveButton("Select") { _, _ ->
+       android.app.AlertDialog.Builder(this).setTitle("Select runtime")
+        .setItems(runtimes.toTypedArray()) { _, index ->
+         startActivity(android.content.Intent(this,RuntimeProbeActivity::class.java)
+          .putExtra("runtime",runtimes[index]).putExtra("startJvm",true))
+        }.setNegativeButton("Cancel",null).show()
+      }.setNegativeButton("Cancel",null).show()
+    })
     content.addView(button("Inspect ARM64 runtime dependencies") {
      val progress=android.app.ProgressDialog(this).apply { setMessage("Inspecting runtime libraries…"); setCancelable(false); show() }
      Thread {
