@@ -24,11 +24,16 @@ class LaunchArguments(private val context: Context) {
         val json = JSONObject(File(root, "version.json").readText())
         val assets = json.getJSONObject("assetIndex").getString("id")
         require(assets.matches(Regex("[A-Za-z0-9_.-]+")) && assets != "." && assets != "..")
+        val profile = context.getSharedPreferences("alpha_offline", Context.MODE_PRIVATE)
+        val playerName = profile.getString("name", null)
+            ?: error("Create an offline player profile first")
+        require(playerName.matches(Regex("[A-Za-z0-9_]{3,16}"))) { "Invalid offline player name" }
+        val playerUuid = java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + playerName).toByteArray(Charsets.UTF_8))
         val vars = mapOf(
-            "auth_player_name" to "Player", "version_name" to plan.version,
+            "auth_player_name" to playerName, "version_name" to plan.version,
             "game_directory" to File(context.filesDir, "game").path,
             "assets_root" to File(context.filesDir, "game/assets").path,
-            "assets_index_name" to assets, "auth_uuid" to "UNAUTHENTICATED",
+            "assets_index_name" to assets, "auth_uuid" to playerUuid.toString().replace("-", ""),
             "auth_access_token" to "UNAUTHENTICATED", "user_type" to "legacy",
             "version_type" to json.optString("type", "release"), "user_properties" to "{}",
             "game_assets" to File(context.filesDir, "game/assets").path,
