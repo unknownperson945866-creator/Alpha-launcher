@@ -127,6 +127,13 @@ class MainActivity : Activity() {
      android.app.AlertDialog.Builder(this).setTitle("Native graphics audit")
       .setView(ScrollView(this).apply { addView(message) }).setPositiveButton("Close",null).show()
     })
+    content.addView(button("Experimental Minecraft 1.16.5 launch test") {
+     android.app.AlertDialog.Builder(this).setTitle("Experimental launch test")
+      .setMessage("This is not playable yet. Requires Java 8, downloaded game files and Android-compatible natives. The test process may crash.")
+      .setPositiveButton("Run test") { _, _ ->
+       startActivity(android.content.Intent(this,GameLaunchTestActivity::class.java))
+      }.setNegativeButton("Cancel",null).show()
+    })
     content.addView(button("Check Minecraft 1.16.5 play readiness") {
      val report=PlayReadiness(this).report()
      val message=TextView(this).apply { text=report; setTextIsSelectable(true); setPadding(dp(12),dp(12),dp(12),dp(12)) }
