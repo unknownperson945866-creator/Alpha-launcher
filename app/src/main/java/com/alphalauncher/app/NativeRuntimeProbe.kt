@@ -46,7 +46,7 @@ class RuntimeProbeActivity : Activity() {
                         if (parts.firstOrNull() == "1") parts.getOrNull(1)?.toIntOrNull()
                         else parts.firstOrNull()?.toIntOrNull()
                     }
-                    report + "\\nExpected Java major: $expected\\n" + when {
+                    report + "\nExpected Java major: $expected\n" + when {
                         major == null -> "Java version could not be verified."
                         major == expected -> "Java major matches the runtime name."
                         else -> "Java major mismatch: detected $major."
