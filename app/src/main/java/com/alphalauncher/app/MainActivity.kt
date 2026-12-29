@@ -83,7 +83,25 @@ class MainActivity : Activity() {
    "Home" -> {
     content.addView(label("Welcome to Alpha Launcher",23f))
     content.addView(label("Minecraft Java Edition • 1.16+",16f,accent))
-    content.addView(button("Download Minecraft") { chooseVersion() })
+    content.addView(button("Download Minecraft 1.16.5") {
+     val installer=VersionInstaller(this)
+     val progress=android.app.ProgressDialog(this).apply { setMessage("Finding official 1.16.5 release…"); setCancelable(false); show() }
+     Thread {
+      try {
+       val version=installer.versions().firstOrNull { it.id=="1.16.5" } ?: error("Release not found")
+       runOnUiThread { progress.dismiss(); if (!isFinishing) downloadVersion(version) }
+      } catch(e:Exception) {
+       runOnUiThread { progress.dismiss(); if (!isFinishing) Toast.makeText(this,"Release lookup failed: ${e.message}",Toast.LENGTH_LONG).show() }
+      }
+     }.start()
+    })
+    content.addView(button("Download other releases") { chooseVersion() })
+    content.addView(button("Check 1.16.5 play readiness") {
+     val report=PlayReadiness(this).report()
+     val message=TextView(this).apply { text=report; setTextIsSelectable(true); setPadding(dp(12),dp(12),dp(12),dp(12)) }
+     android.app.AlertDialog.Builder(this).setTitle("Play readiness")
+      .setView(ScrollView(this).apply { addView(message) }).setPositiveButton("Close",null).show()
+    })
     content.addView(button("Manage instances") { showPage("Instances") })
     content.addView(label("Foundation v0.1.0 — game launching is not yet implemented.",15f))
    }
