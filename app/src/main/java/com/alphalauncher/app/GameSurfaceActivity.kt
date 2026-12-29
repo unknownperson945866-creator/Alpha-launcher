@@ -10,6 +10,11 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Button
 
+class GraphicsBridge {
+ external fun testSurface(surface: android.view.Surface): String
+ companion object { init { System.loadLibrary("alpha_runtime") } }
+}
+
 /** Surface lifecycle scaffold. No Minecraft JVM or renderer is attached yet. */
 class GameSurfaceActivity : Activity(), SurfaceHolder.Callback {
  private lateinit var surface: SurfaceView
@@ -43,6 +48,10 @@ class GameSurfaceActivity : Activity(), SurfaceHolder.Callback {
  override fun surfaceCreated(holder: SurfaceHolder) { ready = holder.surface.isValid; refresh() }
  override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
   ready = holder.surface.isValid; dimensions = "${width}x${height}"; refresh()
+  if (ready) {
+   val result = try { GraphicsBridge().testSurface(holder.surface) } catch (e: Exception) { "Native test failed: ${e.message}" }
+   status.append("\\n" + result)
+  }
  }
  override fun surfaceDestroyed(holder: SurfaceHolder) { ready = false; dimensions = "unknown"; refresh() }
  override fun onResume() { super.onResume(); resumed = true; refresh() }
