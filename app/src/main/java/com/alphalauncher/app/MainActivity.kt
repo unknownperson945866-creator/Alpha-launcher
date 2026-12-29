@@ -109,6 +109,12 @@ class MainActivity : Activity() {
     content.addView(label("CPU cores: ${Runtime.getRuntime().availableProcessors()}",16f))
     content.addView(label("ABI: ${Build.SUPPORTED_ABIS.joinToString()}",16f))
     content.addView(label("Available RAM: ${mem.availMem / 1048576} MB",16f))
+    content.addView(button("Audit Minecraft graphics natives") {
+     val report=try { NativeGraphicsAudit(this).report() } catch(e:Exception) { "Audit failed: ${e.message}" }
+     val message=TextView(this).apply { text=report; setTextIsSelectable(true); setPadding(dp(12),dp(12),dp(12),dp(12)) }
+     android.app.AlertDialog.Builder(this).setTitle("Native graphics audit")
+      .setView(ScrollView(this).apply { addView(message) }).setPositiveButton("Close",null).show()
+    })
     content.addView(button("Check Minecraft 1.16.5 play readiness") {
      val report=PlayReadiness(this).report()
      val message=TextView(this).apply { text=report; setTextIsSelectable(true); setPadding(dp(12),dp(12),dp(12),dp(12)) }
