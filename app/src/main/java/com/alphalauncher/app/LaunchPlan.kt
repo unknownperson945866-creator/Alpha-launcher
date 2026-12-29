@@ -48,6 +48,19 @@ class LaunchPlan(private val context: Context) {
         }
         val client = File(dir, "client.jar")
         if (client.isFile) entries.add(client.path) else blockers.add("Missing client JAR")
+        // Verify that the declared entry class actually exists in the prepared classpath.
+        if (main.isNotBlank() && main.matches(Regex("[A-Za-z_$][A-Za-z0-9_$.]*"))) {
+            val entry = main.replace('.', '/') + ".class"
+            val found = entries.any { path ->
+                try {
+                    java.util.zip.ZipFile(path).use { it.getEntry(entry) != null }
+                } catch (_: java.io.IOException) {
+                    blockers.add("Unreadable classpath JAR: " + File(path).name)
+                    false
+                }
+            }
+            if (!found) blockers.add("Main class not found in prepared JARs: $main")
+        } else if (main.isNotBlank()) blockers.add("Invalid main class name")
         if (!File(dir, "files-ready").isFile) blockers.add("Library and asset download incomplete")
         val runtime = RuntimeCompatibility(context).inspect().find { it.version == version }
         if (runtime == null) blockers.add("Runtime requirements unavailable")
