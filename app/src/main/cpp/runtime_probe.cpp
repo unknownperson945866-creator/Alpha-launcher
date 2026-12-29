@@ -28,3 +28,56 @@ Java_com_alphalauncher_app_NativeRuntimeProbe_probe(JNIEnv* env, jobject, jstrin
     report += "No JVM was started. Android linker restrictions may prevent loading imported libraries.";
     return env->NewStringUTF(report.c_str());
 }
+
+#include <vector>
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_alphalauncher_app_NativeRuntimeProbe_startJvm(JNIEnv* env, jobject, jstring path) {
+    if (!path) return env->NewStringUTF("Missing runtime path");
+    const char* raw = env->GetStringUTFChars(path, nullptr);
+    if (!raw) return nullptr;
+    std::string dir(raw);
+    env->ReleaseStringUTFChars(path, raw);
+    static bool attempted = false;
+    if (attempted) return env->NewStringUTF("JVM startup already attempted; restart the diagnostic process.");
+    attempted = true;
+    void* handle = dlopen((dir + "/lib/libjvm.so").c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!handle) {
+        const char* e = dlerror();
+        std::string msg = std::string("JVM library load failed: ") + (e ? e : "unknown");
+        return env->NewStringUTF(msg.c_str());
+    }
+    using CreateVM = jint (*)(JavaVM**, void**, void*);
+    auto create = reinterpret_cast<CreateVM>(dlsym(handle, "JNI_CreateJavaVM"));
+    if (!create) return env->NewStringUTF("JNI_CreateJavaVM not found");
+    std::string home = "-Djava.home=" + dir;
+    JavaVMOption option{};
+    option.optionString = const_cast<char*>(home.c_str());
+    JavaVMInitArgs args{};
+    args.version = JNI_VERSION_1_8;
+    args.nOptions = 1;
+    args.options = &option;
+    args.ignoreUnrecognized = JNI_FALSE;
+    JavaVM* vm = nullptr;
+    JNIEnv* vmEnv = nullptr;
+    jint result = create(&vm, reinterpret_cast<void**>(&vmEnv), &args);
+    if (result != JNI_OK || !vmEnv)
+        return env->NewStringUTF(("JNI_CreateJavaVM failed, code " + std::to_string(result)).c_str());
+    std::string report = "JVM created successfully.\n";
+    jclass system = vmEnv->FindClass("java/lang/System");
+    if (system) {
+        jmethodID get = vmEnv->GetStaticMethodID(system, "getProperty", "(Ljava/lang/String;)Ljava/lang/String;");
+        if (get) {
+            jstring key = vmEnv->NewStringUTF("java.version");
+            auto value = static_cast<jstring>(vmEnv->CallStaticObjectMethod(system, get, key));
+            if (!vmEnv->ExceptionCheck() && value) {
+                const char* version = vmEnv->GetStringUTFChars(value, nullptr);
+                if (version) { report += std::string("Java version: ") + version + "\n"; vmEnv->ReleaseStringUTFChars(value, version); }
+            }
+        }
+    }
+    if (vmEnv->ExceptionCheck()) { vmEnv->ExceptionClear(); report += "Java property check failed.\n"; }
+    report += "Diagnostic only; Minecraft has not been launched.";
+    // Do not destroy the VM here: shutdown may block. The diagnostic process is disposable.
+    return env->NewStringUTF(report.c_str());
+}
