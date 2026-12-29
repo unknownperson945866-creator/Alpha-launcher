@@ -9,6 +9,7 @@
 <activity android:name=".InputTestActivity" android:exported="false" />
 <activity android:name=".TouchControlsActivity" android:exported="false" />
 <activity android:name=".GraphicsTestActivity" android:exported="false" />
+<activity android:name=".GameLaunchTestActivity" android:exported="false" android:process=":game_test" />
 <activity android:name=".RuntimeProbeActivity" android:exported="false" android:process=":runtime_probe"/>
 <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>
