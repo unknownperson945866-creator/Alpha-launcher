@@ -23,6 +23,34 @@ class MainActivity : Activity() {
   setOnClickListener { action() }
  }
  override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); showPage("Home") }
+ private fun chooseVersion() {
+  val installer = VersionInstaller(this)
+  val progress = android.app.ProgressDialog(this).apply { setMessage("Loading official versions…"); setCancelable(false); show() }
+  Thread {
+   try {
+    val versions = installer.versions()
+    runOnUiThread {
+     progress.dismiss()
+     android.app.AlertDialog.Builder(this).setTitle("Minecraft releases")
+      .setItems(versions.map { it.id }.toTypedArray()) { _, index -> downloadVersion(versions[index]) }
+      .setNegativeButton("Cancel", null).show()
+    }
+   } catch (e: Exception) {
+    runOnUiThread { progress.dismiss(); Toast.makeText(this, "Version list failed: ${e.message}", Toast.LENGTH_LONG).show() }
+   }
+  }.start()
+ }
+ private fun downloadVersion(version: VersionInstaller.Version) {
+  val progress = android.app.ProgressDialog(this).apply { setMessage("Downloading ${version.id} client…"); setCancelable(false); show() }
+  Thread {
+   try {
+    VersionInstaller(this).install(version)
+    runOnUiThread { progress.dismiss(); Toast.makeText(this, "Client downloaded and verified", Toast.LENGTH_LONG).show() }
+   } catch (e: Exception) {
+    runOnUiThread { progress.dismiss(); Toast.makeText(this, "Download failed: ${e.message}", Toast.LENGTH_LONG).show() }
+   }
+  }.start()
+ }
  private fun showPage(page:String) {
   val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(bg) }
   root.addView(label("ALPHA LAUNCHER",24f,accent).apply { typeface=Typeface.DEFAULT_BOLD })
@@ -37,6 +65,7 @@ class MainActivity : Activity() {
    "Home" -> {
     content.addView(label("Welcome to Alpha Launcher",23f))
     content.addView(label("Minecraft Java Edition • 1.16+",16f,accent))
+    content.addView(button("Download Minecraft") { chooseVersion() })
     content.addView(button("Manage instances") { showPage("Instances") })
     content.addView(label("Foundation v0.1.0 — game launching is not yet implemented.",15f))
    }
