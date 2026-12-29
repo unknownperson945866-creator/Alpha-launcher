@@ -28,11 +28,13 @@ class LaunchPlan(private val context: Context) {
         val main = json.optString("mainClass")
         if (main.isBlank()) blockers.add("Missing main class")
         val entries = mutableListOf<String>()
+        val nativeCandidates = mutableListOf<String>()
         val libs = json.optJSONArray("libraries")
         if (libs == null) blockers.add("Missing library list")
         else for (i in 0 until libs.length()) {
             val lib = libs.getJSONObject(i)
             if (!GameFiles.allowedOnAndroid(lib)) continue
+            if (lib.has("natives")) nativeCandidates.add(lib.optString("name", "unnamed"))
             val artifact = lib.optJSONObject("downloads")?.optJSONObject("artifact") ?: continue
             val path = artifact.optString("path")
             if (path.isBlank()) continue
@@ -50,7 +52,8 @@ class LaunchPlan(private val context: Context) {
         val runtime = RuntimeCompatibility(context).inspect().find { it.version == version }
         if (runtime == null) blockers.add("Runtime requirements unavailable")
         else blockers.addAll(runtime.issues)
-        blockers.add("Native libraries, game arguments and JVM execution still require integration")
+        if (nativeCandidates.isNotEmpty()) blockers.add("Native extraction and Android ABI compatibility required for ${nativeCandidates.size} libraries: " + nativeCandidates.joinToString())
+        blockers.add("Android graphics compatibility layer and JVM game execution are not integrated")
         return Plan(version, javaMajor, entries.distinct(), main, blockers)
     }
 }
