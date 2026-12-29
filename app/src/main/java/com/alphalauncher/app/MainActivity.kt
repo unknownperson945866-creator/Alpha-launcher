@@ -125,6 +125,17 @@ class MainActivity : Activity() {
      android.app.AlertDialog.Builder(this).setTitle("Runtime preflight")
       .setMessage(RuntimeCompatibility(this).report()).setPositiveButton("Close", null).show()
     })
+    content.addView(button("Test native runtime loading") {
+     val runtimes=RuntimeManager(this).installed().filter { it.endsWith("-arm64-v8a") }
+     if (runtimes.isEmpty()) {
+      Toast.makeText(this,"Import an ARM64 runtime first",Toast.LENGTH_LONG).show()
+     } else {
+      android.app.AlertDialog.Builder(this).setTitle("Select runtime")
+       .setItems(runtimes.toTypedArray()) { _, index ->
+        startActivity(android.content.Intent(this,RuntimeProbeActivity::class.java).putExtra("runtime",runtimes[index]))
+       }.setNegativeButton("Cancel",null).show()
+     }
+    })
     content.addView(button("Inspect ARM64 runtime dependencies") {
      val progress=android.app.ProgressDialog(this).apply { setMessage("Inspecting runtime libraries…"); setCancelable(false); show() }
      Thread {
