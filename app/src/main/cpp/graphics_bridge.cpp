@@ -40,6 +40,16 @@ Java_com_alphalauncher_app_GraphicsBridge_testSurface(JNIEnv* env, jobject, jobj
         if (!eglSwapBuffers(display, target)) { report = "Buffer swap failed"; break; }
         report = "Native EGL frame rendered. GPU: ";
         report += renderer ? reinterpret_cast<const char*>(renderer) : "unknown";
+        const GLubyte* version = glGetString(GL_VERSION);
+        const GLubyte* vendor = glGetString(GL_VENDOR);
+        GLint maxTexture = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTexture);
+        report += "\nGLES: ";
+        report += version ? reinterpret_cast<const char*>(version) : "unknown";
+        report += "\nVendor: ";
+        report += vendor ? reinterpret_cast<const char*>(vendor) : "unknown";
+        report += "\nMax texture size: " + std::to_string(maxTexture);
+        report += "\nEGL surface diagnostic only; Minecraft OpenGL compatibility is not established.";
     } while (false);
     if (initialized) {
         eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
