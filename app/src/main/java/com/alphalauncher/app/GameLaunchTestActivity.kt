@@ -24,6 +24,9 @@ class GameLaunchTestActivity : Activity() {
             output.text = "Test interrupted. Close and retry from the launcher."
             return
         }
+        val prefs = getSharedPreferences("game_launch_test", MODE_PRIVATE)
+        val previous = prefs.getString("last_status", null)
+        if (previous != null) output.text = "Previous test: $previous\nStarting new test…"
         Thread {
             val result = try {
                 val plan = LaunchPlan(this).prepare("1.16.5")
@@ -37,11 +40,13 @@ class GameLaunchTestActivity : Activity() {
                 require(nativeDir.isDirectory && nativeDir.listFiles()?.any { it.isFile && it.name.endsWith(".so") } == true) {
                     "Android-compatible native libraries are not prepared. Graphics integration is still required."
                 }
+                prefs.edit().putString("last_status", "Native launch entered; if interrupted, the process may have crashed.").commit()
                 started = true
                 NativeRuntimeProbe().launchMain(runtime.path, plan.classpath.joinToString(File.pathSeparator), plan.mainClass, preview.game.toTypedArray())
             } catch (e: Throwable) {
                 "Launch test stopped: ${e.message ?: e.javaClass.simpleName}"
             }
+            prefs.edit().putString("last_status", result).commit()
             runOnUiThread { if (!isFinishing) output.text = result + "\n\nExperimental test only. No playable graphics surface is integrated." }
         }.start()
     }
