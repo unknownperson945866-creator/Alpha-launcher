@@ -68,11 +68,31 @@ Java_com_alphalauncher_app_NativeRuntimeProbe_startJvm(JNIEnv* env, jobject, jst
     if (system) {
         jmethodID get = vmEnv->GetStaticMethodID(system, "getProperty", "(Ljava/lang/String;)Ljava/lang/String;");
         if (get) {
-            jstring key = vmEnv->NewStringUTF("java.version");
-            auto value = static_cast<jstring>(vmEnv->CallStaticObjectMethod(system, get, key));
-            if (!vmEnv->ExceptionCheck() && value) {
-                const char* version = vmEnv->GetStringUTFChars(value, nullptr);
-                if (version) { report += std::string("Java version: ") + version + "\n"; vmEnv->ReleaseStringUTFChars(value, version); }
+            for (const char* property : {"java.version", "java.home", "os.arch", "os.name"}) {
+                jstring key = vmEnv->NewStringUTF(property);
+                if (!key || vmEnv->ExceptionCheck()) {
+                    vmEnv->ExceptionClear();
+                    report += std::string(property) + ": unavailable\n";
+                    continue;
+                }
+                auto value = static_cast<jstring>(vmEnv->CallStaticObjectMethod(system, get, key));
+                if (vmEnv->ExceptionCheck()) {
+                    vmEnv->ExceptionClear();
+                    report += std::string(property) + ": unavailable\n";
+                } else if (value) {
+                    const char* chars = vmEnv->GetStringUTFChars(value, nullptr);
+                    if (chars) {
+                        report += std::string(property) + ": " + chars + "\n";
+                        vmEnv->ReleaseStringUTFChars(value, chars);
+                    } else {
+                        if (vmEnv->ExceptionCheck()) vmEnv->ExceptionClear();
+                        report += std::string(property) + ": unavailable\n";
+                    }
+                    vmEnv->DeleteLocalRef(value);
+                } else {
+                    report += std::string(property) + ": unavailable\n";
+                }
+                vmEnv->DeleteLocalRef(key);
             }
         }
     }
