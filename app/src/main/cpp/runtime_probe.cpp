@@ -129,12 +129,14 @@ Java_com_alphalauncher_app_NativeRuntimeProbe_launchMain(JNIEnv* env, jobject, j
     auto create = reinterpret_cast<CreateVM>(dlsym(handle, "JNI_CreateJavaVM"));
     if (!create) return env->NewStringUTF("JNI_CreateJavaVM missing");
     std::string home = "-Djava.home=" + dir, classPath = "-Djava.class.path=" + cp;
-    JavaVMOption options[2]{};
+    std::string nativePath = "-Djava.library.path=" + dir.substr(0, dir.find_last_of('/')) + "/../game/natives/1.16.5";
+    JavaVMOption options[3]{};
     options[0].optionString = const_cast<char*>(home.c_str());
     options[1].optionString = const_cast<char*>(classPath.c_str());
+    options[2].optionString = const_cast<char*>(nativePath.c_str());
     JavaVMInitArgs init{};
     init.version = JNI_VERSION_1_6;
-    init.nOptions = 2;
+    init.nOptions = 3;
     init.options = options;
     init.ignoreUnrecognized = JNI_FALSE;
     JavaVM* vm = nullptr;
