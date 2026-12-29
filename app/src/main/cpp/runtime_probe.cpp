@@ -101,3 +101,63 @@ Java_com_alphalauncher_app_NativeRuntimeProbe_startJvm(JNIEnv* env, jobject, jst
     // Do not destroy the VM here: shutdown may block. The diagnostic process is disposable.
     return env->NewStringUTF(report.c_str());
 }
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_alphalauncher_app_NativeRuntimeProbe_launchMain(JNIEnv* env, jobject, jstring path, jstring classpath, jstring mainClass, jobjectArray arguments) {
+    if (!path || !classpath || !mainClass || !arguments) return env->NewStringUTF("Missing launch arguments");
+    auto read = [env](jstring value) -> std::string {
+        const char* chars = env->GetStringUTFChars(value, nullptr);
+        if (!chars) return {};
+        std::string result(chars);
+        env->ReleaseStringUTFChars(value, chars);
+        return result;
+    };
+    std::string dir = read(path), cp = read(classpath), main = read(mainClass);
+    if (env->ExceptionCheck()) return nullptr;
+    if (dir.empty() || cp.empty() || main.empty()) return env->NewStringUTF("Empty launch arguments");
+    std::vector<std::string> values;
+    for (jsize i = 0; i < env->GetArrayLength(arguments); ++i) {
+        auto value = static_cast<jstring>(env->GetObjectArrayElement(arguments, i));
+        if (!value) return env->NewStringUTF("Null game argument");
+        values.push_back(read(value));
+        env->DeleteLocalRef(value);
+        if (env->ExceptionCheck()) return nullptr;
+    }
+    void* handle = dlopen((dir + "/lib/libjvm.so").c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!handle) return env->NewStringUTF("Unable to load JVM library");
+    using CreateVM = jint (*)(JavaVM**, void**, void*);
+    auto create = reinterpret_cast<CreateVM>(dlsym(handle, "JNI_CreateJavaVM"));
+    if (!create) return env->NewStringUTF("JNI_CreateJavaVM missing");
+    std::string home = "-Djava.home=" + dir, classPath = "-Djava.class.path=" + cp;
+    JavaVMOption options[2]{};
+    options[0].optionString = const_cast<char*>(home.c_str());
+    options[1].optionString = const_cast<char*>(classPath.c_str());
+    JavaVMInitArgs init{};
+    init.version = JNI_VERSION_1_6;
+    init.nOptions = 2;
+    init.options = options;
+    init.ignoreUnrecognized = JNI_FALSE;
+    JavaVM* vm = nullptr;
+    JNIEnv* gameEnv = nullptr;
+    jint result = create(&vm, reinterpret_cast<void**>(&gameEnv), &init);
+    if (result != JNI_OK || !gameEnv) return env->NewStringUTF(("JVM creation failed: " + std::to_string(result)).c_str());
+    for (char& c : main) if (c == '.') c = '/';
+    jclass cls = gameEnv->FindClass(main.c_str());
+    if (!cls) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Game main class not found"); }
+    jmethodID method = gameEnv->GetStaticMethodID(cls, "main", "([Ljava/lang/String;)V");
+    if (!method) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Game main method not found"); }
+    jclass stringClass = gameEnv->FindClass("java/lang/String");
+    if (!stringClass) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("String class unavailable"); }
+    jobjectArray args = gameEnv->NewObjectArray(static_cast<jsize>(values.size()), stringClass, nullptr);
+    if (!args) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Argument allocation failed"); }
+    for (size_t i = 0; i < values.size(); ++i) {
+        jstring value = gameEnv->NewStringUTF(values[i].c_str());
+        if (!value) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Argument conversion failed"); }
+        gameEnv->SetObjectArrayElement(args, static_cast<jsize>(i), value);
+        gameEnv->DeleteLocalRef(value);
+        if (gameEnv->ExceptionCheck()) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Argument setup failed"); }
+    }
+    gameEnv->CallStaticVoidMethod(cls, method, args);
+    if (gameEnv->ExceptionCheck()) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Game main threw an exception; see logcat"); }
+    return env->NewStringUTF("Game main returned");
+}
