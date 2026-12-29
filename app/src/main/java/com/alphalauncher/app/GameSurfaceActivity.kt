@@ -50,7 +50,7 @@ class GameSurfaceActivity : Activity(), SurfaceHolder.Callback {
   ready = holder.surface.isValid; dimensions = "${width}x${height}"; refresh()
   if (ready) {
    val result = try { GraphicsBridge().testSurface(holder.surface) } catch (e: Exception) { "Native test failed: ${e.message}" }
-   status.append("\\n" + result)
+   status.append("\n" + result)
   }
  }
  override fun surfaceDestroyed(holder: SurfaceHolder) { ready = false; dimensions = "unknown"; refresh() }
