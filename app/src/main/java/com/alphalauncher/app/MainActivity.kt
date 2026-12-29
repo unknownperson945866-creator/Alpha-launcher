@@ -1,0 +1,73 @@
+package com.alphalauncher.app
+import android.app.Activity
+import android.app.ActivityManager
+import android.os.Bundle
+import android.os.Build
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.widget.*
+
+class MainActivity : Activity() {
+ private val bg = Color.parseColor("#090812")
+ private val panel = Color.parseColor("#1C1830")
+ private val accent = Color.parseColor("#A56AFF")
+ private val prefs by lazy { getSharedPreferences("alpha", MODE_PRIVATE) }
+ private fun dp(n:Int) = (n * resources.displayMetrics.density + 0.5f).toInt()
+ private fun label(s:String, size:Float, color:Int=Color.WHITE) = TextView(this).apply {
+  text=s; textSize=size; setTextColor(color); setPadding(dp(12),dp(8),dp(12),dp(8))
+ }
+ private fun button(s:String, action:()->Unit) = Button(this).apply {
+  text=s; isAllCaps=false; setTextColor(Color.WHITE)
+  background=GradientDrawable().apply { setColor(panel); cornerRadius=dp(12).toFloat() }
+  setOnClickListener { action() }
+ }
+ override fun onCreate(savedInstanceState:Bundle?) { super.onCreate(savedInstanceState); showPage("Home") }
+ private fun showPage(page:String) {
+  val root=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(bg) }
+  root.addView(label("ALPHA LAUNCHER",24f,accent).apply { typeface=Typeface.DEFAULT_BOLD })
+  val nav=HorizontalScrollView(this)
+  val tabs=LinearLayout(this)
+  for (name in listOf("Home","Instances","Performance","Recovery")) tabs.addView(button(name) { showPage(name) })
+  nav.addView(tabs); root.addView(nav)
+  val scroll=ScrollView(this)
+  val content=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(12),dp(12),dp(12),dp(12)) }
+  scroll.addView(content); root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f)); setContentView(root)
+  when(page) {
+   "Home" -> {
+    content.addView(label("Welcome to Alpha Launcher",23f))
+    content.addView(label("Minecraft Java Edition • 1.16+",16f,accent))
+    content.addView(button("Manage instances") { showPage("Instances") })
+    content.addView(label("Foundation v0.1.0 — game launching is not yet implemented.",15f))
+   }
+   "Instances" -> {
+    content.addView(label("Instance profiles",22f))
+    val version=EditText(this).apply { hint="Version, e.g. 1.21.11"; setTextColor(Color.WHITE); setHintTextColor(Color.LTGRAY); setSingleLine() }
+    content.addView(version)
+    content.addView(button("Save profile") {
+     val v=version.text.toString().trim()
+     val minor=Regex("""1\.(\d+)(?:\.\d+)?""").matchEntire(v)?.groupValues?.get(1)?.toIntOrNull()
+     if(minor != null && minor>=16) {
+      val all=prefs.getStringSet("profiles",emptySet())!!.toMutableSet()
+      all.add(v); prefs.edit().putStringSet("profiles",all).apply(); showPage("Instances")
+     } else Toast.makeText(this,"Enter a version 1.16 or newer",Toast.LENGTH_SHORT).show()
+    })
+    prefs.getStringSet("profiles",emptySet())!!.sorted().forEach { content.addView(label("Profile: $it",16f)) }
+   }
+   "Performance" -> {
+    val am=getSystemService(ACTIVITY_SERVICE) as ActivityManager
+    val mem=ActivityManager.MemoryInfo(); am.getMemoryInfo(mem)
+    content.addView(label("Device overview",22f))
+    content.addView(label("Device: ${Build.MANUFACTURER} ${Build.MODEL}",16f))
+    content.addView(label("CPU cores: ${Runtime.getRuntime().availableProcessors()}",16f))
+    content.addView(label("ABI: ${Build.SUPPORTED_ABIS.joinToString()}",16f))
+    content.addView(label("Available RAM: ${mem.availMem / 1048576} MB",16f))
+    content.addView(label("AlphaBoost tuning is planned.",15f,accent))
+   }
+   "Recovery" -> {
+    content.addView(label("Alpha Doctor",22f))
+    content.addView(label("Crash recovery is planned. No mods or worlds are modified by this build.",16f))
+   }
+  }
+ }
+}
