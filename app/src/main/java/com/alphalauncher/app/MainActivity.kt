@@ -112,6 +112,14 @@ class MainActivity : Activity() {
     content.addView(button("Java runtime requirements") {
      android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeManager(this).report()).setPositiveButton("Close", null).show()
     })
+    content.addView(button("Preview Minecraft launch arguments") {
+     try {
+      val preview=LaunchArguments(this).preview()
+      val message=TextView(this).apply { text=preview.report(); setTextIsSelectable(true); setPadding(dp(12),dp(12),dp(12),dp(12)) }
+      android.app.AlertDialog.Builder(this).setTitle("Launch argument preview")
+       .setView(ScrollView(this).apply { addView(message) }).setPositiveButton("Close",null).show()
+     } catch(e:Exception) { Toast.makeText(this,e.message ?: "Preview failed",Toast.LENGTH_LONG).show() }
+    })
     content.addView(button("Prepare Minecraft 1.16.5") {
      try {
       val plan=LaunchPlan(this).prepare("1.16.5")
