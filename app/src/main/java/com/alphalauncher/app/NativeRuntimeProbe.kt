@@ -37,8 +37,21 @@ class RuntimeProbeActivity : Activity() {
                 val root = File(filesDir, "runtimes").canonicalFile
                 val dir = File(root, name).canonicalFile
                 require(dir.parentFile == root && dir.isDirectory) { "Runtime not found" }
-                if (intent.getBooleanExtra("startJvm", false)) NativeRuntimeProbe().startJvm(dir.path)
-                else NativeRuntimeProbe().probe(dir.path)
+                if (intent.getBooleanExtra("startJvm", false)) {
+                    val report = NativeRuntimeProbe().startJvm(dir.path)
+                    val expected = name.removePrefix("java-").substringBefore("-").toInt()
+                    val version = Regex("(?m)^java\\.version: ([^\\r\\n]+)").find(report)?.groupValues?.get(1)
+                    val major = version?.let {
+                        val parts = it.trim().split('.', '-', '+')
+                        if (parts.firstOrNull() == "1") parts.getOrNull(1)?.toIntOrNull()
+                        else parts.firstOrNull()?.toIntOrNull()
+                    }
+                    report + "\\nExpected Java major: $expected\\n" + when {
+                        major == null -> "Java version could not be verified."
+                        major == expected -> "Java major matches the runtime name."
+                        else -> "Java major mismatch: detected $major."
+                    }
+                } else NativeRuntimeProbe().probe(dir.path)
             } catch (e: Throwable) {
                 "Native probe failed: ${e.message}"
             }
