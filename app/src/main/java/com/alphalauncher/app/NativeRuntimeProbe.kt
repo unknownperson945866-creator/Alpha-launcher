@@ -10,6 +10,7 @@ import java.io.File
 class NativeRuntimeProbe {
     external fun probe(path: String): String
     external fun startJvm(path: String): String
+    external fun launchMain(path: String, classpath: String, mainClass: String, args: Array<String>): String
     companion object {
         init { System.loadLibrary("alpha_runtime") }
     }
