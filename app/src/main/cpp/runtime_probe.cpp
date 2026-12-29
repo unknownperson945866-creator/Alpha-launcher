@@ -158,6 +158,24 @@ Java_com_alphalauncher_app_NativeRuntimeProbe_launchMain(JNIEnv* env, jobject, j
         if (gameEnv->ExceptionCheck()) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Argument setup failed"); }
     }
     gameEnv->CallStaticVoidMethod(cls, method, args);
-    if (gameEnv->ExceptionCheck()) { gameEnv->ExceptionDescribe(); gameEnv->ExceptionClear(); return env->NewStringUTF("Game main threw an exception; see logcat"); }
+    if (gameEnv->ExceptionCheck()) {
+        jthrowable error = gameEnv->ExceptionOccurred();
+        gameEnv->ExceptionDescribe();
+        gameEnv->ExceptionClear();
+        std::string message = "Game main threw an exception; see logcat";
+        jclass throwable = gameEnv->FindClass("java/lang/Throwable");
+        if (throwable) {
+            jmethodID toString = gameEnv->GetMethodID(throwable, "toString", "()Ljava/lang/String;");
+            if (toString && error) {
+                auto detail = static_cast<jstring>(gameEnv->CallObjectMethod(error, toString));
+                if (!gameEnv->ExceptionCheck() && detail) {
+                    const char* chars = gameEnv->GetStringUTFChars(detail, nullptr);
+                    if (chars) { message = std::string("Game main exception: ") + chars; gameEnv->ReleaseStringUTFChars(detail, chars); }
+                }
+            }
+        }
+        if (gameEnv->ExceptionCheck()) gameEnv->ExceptionClear();
+        return env->NewStringUTF(message.c_str());
+    }
     return env->NewStringUTF("Game main returned");
 }
