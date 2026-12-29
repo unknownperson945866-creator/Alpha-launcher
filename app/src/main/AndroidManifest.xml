@@ -2,6 +2,7 @@
 <uses-permission android:name="android.permission.INTERNET"/>
 <application android:label="Alpha Launcher" android:theme="@style/AppTheme" android:allowBackup="false">
 <activity android:name=".AudioSettingsActivity" android:exported="false" />
+<activity android:name=".ModProfilesActivity" android:exported="false" />
 <activity android:name=".AlphaBoostActivity" android:exported="false" />
 <activity android:name=".GameSurfaceActivity" android:exported="false" />
 <activity android:name=".InputTestActivity" android:exported="false" />
