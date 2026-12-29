@@ -109,6 +109,9 @@ class MainActivity : Activity() {
     content.addView(label("CPU cores: ${Runtime.getRuntime().availableProcessors()}",16f))
     content.addView(label("ABI: ${Build.SUPPORTED_ABIS.joinToString()}",16f))
     content.addView(label("Available RAM: ${mem.availMem / 1048576} MB",16f))
+    content.addView(button("Preview game surface") {
+     startActivity(android.content.Intent(this,GameSurfaceActivity::class.java))
+    })
     content.addView(button("Test keyboard, mouse and controller") {
      startActivity(android.content.Intent(this,InputTestActivity::class.java))
     })
