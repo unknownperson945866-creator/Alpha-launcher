@@ -125,6 +125,17 @@ class MainActivity : Activity() {
      android.app.AlertDialog.Builder(this).setTitle("Runtime preflight")
       .setMessage(RuntimeCompatibility(this).report()).setPositiveButton("Close", null).show()
     })
+    content.addView(button("Inspect ARM64 runtime dependencies") {
+     val progress=android.app.ProgressDialog(this).apply { setMessage("Inspecting runtime libraries…"); setCancelable(false); show() }
+     Thread {
+      val report=try { RuntimeElfInspector(this).report() } catch(e:Exception) { "Inspection failed: ${e.message}" }
+      runOnUiThread {
+       progress.dismiss()
+       if (!isFinishing) android.app.AlertDialog.Builder(this).setTitle("Runtime dependency report")
+        .setMessage(report).setPositiveButton("Close", null).show()
+      }
+     }.start()
+    })
     content.addView(button("Import Android runtime ZIP") {
      val intent=android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
       addCategory(android.content.Intent.CATEGORY_OPENABLE); type="application/zip"
