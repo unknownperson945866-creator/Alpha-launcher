@@ -109,6 +109,9 @@ class MainActivity : Activity() {
     content.addView(label("CPU cores: ${Runtime.getRuntime().availableProcessors()}",16f))
     content.addView(label("ABI: ${Build.SUPPORTED_ABIS.joinToString()}",16f))
     content.addView(label("Available RAM: ${mem.availMem / 1048576} MB",16f))
+    content.addView(button("Test OpenGL ES graphics") {
+     startActivity(android.content.Intent(this,GraphicsTestActivity::class.java))
+    })
     content.addView(button("Java runtime requirements") {
      android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeManager(this).report()).setPositiveButton("Close", null).show()
     })
