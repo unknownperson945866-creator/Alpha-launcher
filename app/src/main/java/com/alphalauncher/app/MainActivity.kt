@@ -112,6 +112,15 @@ class MainActivity : Activity() {
     content.addView(button("Java runtime requirements") {
      android.app.AlertDialog.Builder(this).setTitle("Java runtime requirements").setMessage(RuntimeManager(this).report()).setPositiveButton("Close", null).show()
     })
+    content.addView(button("Prepare Minecraft 1.16.5") {
+     try {
+      val plan=LaunchPlan(this).prepare("1.16.5")
+      android.app.AlertDialog.Builder(this).setTitle("Launch preparation")
+       .setMessage(plan.report()).setPositiveButton("Close", null).show()
+     } catch(e:Exception) {
+      Toast.makeText(this,e.message ?: "Preparation failed",Toast.LENGTH_LONG).show()
+     }
+    })
     content.addView(button("Check runtime compatibility") {
      android.app.AlertDialog.Builder(this).setTitle("Runtime preflight")
       .setMessage(RuntimeCompatibility(this).report()).setPositiveButton("Close", null).show()
