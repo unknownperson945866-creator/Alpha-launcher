@@ -32,6 +32,7 @@ class LaunchPlan(private val context: Context) {
         if (libs == null) blockers.add("Missing library list")
         else for (i in 0 until libs.length()) {
             val lib = libs.getJSONObject(i)
+            if (!GameFiles.allowedOnAndroid(lib)) continue
             val artifact = lib.optJSONObject("downloads")?.optJSONObject("artifact") ?: continue
             val path = artifact.optString("path")
             if (path.isBlank()) continue
@@ -40,6 +41,7 @@ class LaunchPlan(private val context: Context) {
             if (!file.path.startsWith(root.path + File.separator)) {
                 blockers.add("Invalid library path")
             } else if (file.isFile) entries.add(file.path)
+            else blockers.add("Missing library: ${lib.optString("name", path)}")
             // Some libraries are platform-specific; native/rule selection is still pending.
         }
         val client = File(dir, "client.jar")
